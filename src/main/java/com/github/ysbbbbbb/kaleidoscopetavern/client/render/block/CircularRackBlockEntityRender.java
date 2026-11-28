@@ -7,6 +7,7 @@ import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.block.BlockModelRenderState;
 import com.github.ysbbbbbb.kaleidoscopetavern.client.render.block.state.StorageRenderState;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.Direction;
 
 public class CircularRackBlockEntityRender extends StorageBlockEntityRender<CircularRackBlockEntity> {
@@ -65,7 +66,7 @@ public class CircularRackBlockEntityRender extends StorageBlockEntityRender<Circ
                 }
             }
 
-            this.renderStack(stack, poseStack, buffer, renderState.lightCoords, 0,
+            this.renderStack(stack, poseStack, buffer, renderState.lightCoords, OverlayTexture.NO_OVERLAY,
                     x, 0.125, z, 0.82F, yRot, 0);
         }
         poseStack.popPose();

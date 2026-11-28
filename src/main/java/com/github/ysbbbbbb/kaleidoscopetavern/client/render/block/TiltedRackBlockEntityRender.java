@@ -8,6 +8,7 @@ import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.block.BlockModelRenderState;
 import com.github.ysbbbbbb.kaleidoscopetavern.client.render.block.state.StorageRenderState;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.Direction;
 
 @SuppressWarnings("deprecation")
@@ -39,7 +40,7 @@ public class TiltedRackBlockEntityRender extends StorageBlockEntityRender<Tilted
             poseStack.scale(scale, scale, scale);
             poseStack.translate(0.425 - 0.375 * i, 0.3125, 0.02 + (i - 1) * 0.005);
             poseStack.mulPose(Axis.XP.rotationDegrees(22.5f));
-            stack.submit(poseStack, buffer, renderState.lightCoords, 0, 0);
+            stack.submit(poseStack, buffer, renderState.lightCoords, OverlayTexture.NO_OVERLAY, 0);
             poseStack.popPose();
         }
 

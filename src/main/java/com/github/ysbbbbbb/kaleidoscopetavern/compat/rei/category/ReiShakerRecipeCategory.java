@@ -61,17 +61,13 @@ public class ReiShakerRecipeCategory implements DisplayCategory<TavernRecipeDisp
                 .markOutput());
 
         // 绘制颜色指示块
-        display.getOptionalRecipe().ifPresent(holder -> {
-            if (holder.value() instanceof ShakerRecipe shakerRecipe) {
-                shakerRecipe.ingredientColors().forEach((index, color) -> {
-                    int x = startX + 69;
-                    int y = startY + 14 + 18 * index;
-                    int rgba = 0xFF000000 | color.getColor();
-                    widgets.add(Widgets.createDrawableWidget((guiGraphics, mouseX, mouseY, v) ->
-                            guiGraphics.fill(x, y, x + 5, y + 16, rgba)));
-                });
-            }
-        });
+        for (var ingredientColor : display.ingredientColors()) {
+            int x = startX + 69;
+            int y = startY + 14 + 18 * ingredientColor.slot();
+            int rgba = 0xFF000000 | ingredientColor.color().getColor();
+            widgets.add(Widgets.createDrawableWidget((guiGraphics, mouseX, mouseY, v) ->
+                    guiGraphics.fill(x, y, x + 5, y + 16, rgba)));
+        }
 
         return widgets;
     }
@@ -113,12 +109,11 @@ public class ReiShakerRecipeCategory implements DisplayCategory<TavernRecipeDisp
 
             List<EntryIngredient> outputs = List.of(ReiUtil.ofItemStack(recipe.result().create()));
 
-            return new TavernRecipeDisplay(holder, inputs, outputs) {
-                @Override
-                public CategoryIdentifier<?> getCategoryIdentifier() {
-                    return ReiShakerRecipeCategory.ID;
-                }
-            };
+            List<TavernRecipeDisplay.IngredientColor> colors = recipe.ingredientColors().int2ObjectEntrySet().stream()
+                    .map(entry -> new TavernRecipeDisplay.IngredientColor(entry.getIntKey(), entry.getValue()))
+                    .toList();
+            return new TavernRecipeDisplay(ID, holder.id().identifier(), inputs, outputs,
+                    EntryIngredient.empty(), 0, colors);
         });
     }
 }

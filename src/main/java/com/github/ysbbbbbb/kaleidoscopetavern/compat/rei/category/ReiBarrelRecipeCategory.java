@@ -3,7 +3,6 @@ package com.github.ysbbbbbb.kaleidoscopetavern.compat.rei.category;
 
 import com.github.ysbbbbbb.kaleidoscopetavern.KaleidoscopeTavern;
 import com.github.ysbbbbbb.kaleidoscopetavern.compat.rei.ReiUtil;
-import com.github.ysbbbbbb.kaleidoscopetavern.crafting.recipe.BarrelRecipe;
 import com.github.ysbbbbbb.kaleidoscopetavern.init.ModItems;
 import com.google.common.collect.Lists;
 import me.shedaniel.math.Point;
@@ -65,15 +64,12 @@ public class ReiBarrelRecipeCategory implements DisplayCategory<TavernRecipeDisp
             }
         }
 
-        display.getOptionalRecipe().ifPresent(holder -> {
-            var recipe = holder.value();
-            if (recipe instanceof BarrelRecipe barrelRecipe && !barrelRecipe.carrier().isEmpty()) {
-                widgets.add(Widgets.createSlot(new Point(startX + 84, startY + 117))
-                        .entries(ReiUtil.ofIngredient(barrelRecipe.carrier()))
-                        .disableBackground()
-                        .markInput());
-            }
-        });
+        if (!display.carrier().isEmpty()) {
+            widgets.add(Widgets.createSlot(new Point(startX + 84, startY + 117))
+                    .entries(display.carrier())
+                    .disableBackground()
+                    .markInput());
+        }
 
         widgets.add(Widgets.createSlot(new Point(startX + 152, startY + 86))
                 .entries(display.getOutputEntries().get(0))
@@ -117,12 +113,8 @@ public class ReiBarrelRecipeCategory implements DisplayCategory<TavernRecipeDisp
 
             List<EntryIngredient> outputs = List.of(ReiUtil.ofItemStack(recipe.previewResult()));
 
-            return new TavernRecipeDisplay(holder, inputs, outputs) {
-                @Override
-                public CategoryIdentifier<?> getCategoryIdentifier() {
-                    return ReiBarrelRecipeCategory.ID;
-                }
-            };
+            return new TavernRecipeDisplay(ID, holder.id().identifier(), inputs, outputs,
+                    ReiUtil.ofIngredient(recipe.carrier()), 0, List.of());
         });
     }
 }

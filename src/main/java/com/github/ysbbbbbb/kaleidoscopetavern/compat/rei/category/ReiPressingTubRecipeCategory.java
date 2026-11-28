@@ -62,19 +62,9 @@ public class ReiPressingTubRecipeCategory implements DisplayCategory<TavernRecip
                 .disableBackground()
                 .markOutput());
 
-        display.getOptionalRecipe().ifPresent(holder -> {
-            var recipe = holder.value();
-            if (recipe instanceof PressingTubRecipe pressingTubRecipe) {
-                int needPressCount = IPressingTub.MAX_FLUID_AMOUNT / pressingTubRecipe.getFluidAmount();
-                if (needPressCount * pressingTubRecipe.getFluidAmount() < IPressingTub.MAX_FLUID_AMOUNT) {
-                    needPressCount++;
-                }
-                Component tip = Component.translatable("jei.kaleidoscope_tavern.pressing_tub.need_press_count", needPressCount);
-                widgets.add(Widgets.withTranslate(Widgets.createDrawableWidget((guiGraphics, mouseX, mouseY, v) ->
-                        drawCenteredString(guiGraphics, tip)), startX, startY)
-                );
-            }
-        });
+        Component tip = Component.translatable("jei.kaleidoscope_tavern.pressing_tub.need_press_count", display.pressCount());
+        widgets.add(Widgets.withTranslate(Widgets.createDrawableWidget((guiGraphics, mouseX, mouseY, v) ->
+                drawCenteredString(guiGraphics, tip)), startX, startY));
 
         return widgets;
     }
@@ -118,19 +108,12 @@ public class ReiPressingTubRecipeCategory implements DisplayCategory<TavernRecip
                 needPressCount++;
             }
 
-            final int finalNeedPressCount = needPressCount;
-            List<EntryIngredient> inputs = java.util.stream.Stream.of(recipe.input())
-                    .map(i -> ReiUtil.ofIngredient(i, finalNeedPressCount))
-                    .toList();
+            List<EntryIngredient> inputs = List.of(ReiUtil.ofIngredient(recipe.input(), needPressCount));
 
             List<EntryIngredient> outputs = List.of(ReiUtil.ofItem(recipe.getFluid().getBucket()));
 
-            return new TavernRecipeDisplay(holder, inputs, outputs) {
-                @Override
-                public CategoryIdentifier<?> getCategoryIdentifier() {
-                    return ReiPressingTubRecipeCategory.ID;
-                }
-            };
+            return new TavernRecipeDisplay(ID, holder.id().identifier(), inputs, outputs,
+                    EntryIngredient.empty(), needPressCount, List.of());
         });
     }
 }

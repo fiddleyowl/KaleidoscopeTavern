@@ -7,6 +7,7 @@ import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.block.BlockModelRenderState;
 import com.github.ysbbbbbb.kaleidoscopetavern.client.render.block.state.StorageRenderState;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.Direction;
 
 public class HolderBlockEntityRender extends StorageBlockEntityRender<HolderBlockEntity> {
@@ -24,7 +25,7 @@ public class HolderBlockEntityRender extends StorageBlockEntityRender<HolderBloc
 
         poseStack.pushPose();
         this.applyFacingRotation(direction, poseStack);
-        this.renderStack(stack, poseStack, buffer, renderState.lightCoords, 0,
+        this.renderStack(stack, poseStack, buffer, renderState.lightCoords, OverlayTexture.NO_OVERLAY,
                 0.5, 0.125, 0.75, 0.95f, 0, -45);
         poseStack.popPose();
     }
