@@ -109,20 +109,20 @@ public class ReiBarrelRecipeCategory implements DisplayCategory<TavernRecipeDisp
     }
 
     public static void registerDisplays(DisplayRegistry registry) {
-        com.github.ysbbbbbb.kaleidoscopetavern.client.init.ClientRecipeEvent.BARREL_RECIPES.forEach(holder -> {
+        ReiUtil.registerRecipeDisplays(registry, ID, () -> com.github.ysbbbbbb.kaleidoscopetavern.client.init.ClientRecipeEvent.BARREL_RECIPES, holder -> {
             var recipe = holder.value();
             List<EntryIngredient> inputs = Lists.newArrayList();
             inputs.addFirst(ReiUtil.ofItemStack(new ItemStack(recipe.fluid().getBucket(), 4)));
             recipe.ingredients().stream().map(i -> ReiUtil.ofIngredient(i, 16)).forEach(inputs::add);
 
-            List<EntryIngredient> outputs = List.of(ReiUtil.ofItemStack(recipe.result().withCount(16).create()));
+            List<EntryIngredient> outputs = List.of(ReiUtil.ofItemStack(recipe.previewResult()));
 
-            registry.add(new TavernRecipeDisplay(holder, inputs, outputs) {
+            return new TavernRecipeDisplay(holder, inputs, outputs) {
                 @Override
                 public CategoryIdentifier<?> getCategoryIdentifier() {
                     return ReiBarrelRecipeCategory.ID;
                 }
-            });
+            };
         });
     }
 }

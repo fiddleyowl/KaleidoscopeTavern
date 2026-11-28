@@ -136,8 +136,13 @@ public class SofaBlock extends HorizontalDirectionalBlock implements SimpleWater
             if (entities.isEmpty()) {
                 SitEntity entitySit = new SitEntity(level, pos, 0.5125);
                 entitySit.setYRot(state.getValue(FACING).toYRot());
-                level.addFreshEntity(entitySit);
-                player.startRiding(entitySit, true, true);
+                if (!level.addFreshEntity(entitySit)) {
+                    return InteractionResult.PASS;
+                }
+                if (!player.startRiding(entitySit, true, true)) {
+                    entitySit.discard();
+                    return InteractionResult.PASS;
+                }
                 return InteractionResult.SUCCESS;
             }
         } else {

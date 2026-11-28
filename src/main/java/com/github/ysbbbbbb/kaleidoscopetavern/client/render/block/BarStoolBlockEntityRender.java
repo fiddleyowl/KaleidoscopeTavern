@@ -66,7 +66,7 @@ public class BarStoolBlockEntityRender implements BlockEntityRenderer<BarStoolBl
         poseStack.mulPose(Axis.YN.rotationDegrees(180.0F - state.renderRot));
 
         submitNodeCollector.submitModel(this.model, Unit.INSTANCE, poseStack, tex,
-                state.lightCoords, OverlayTexture.NO_OVERLAY, 0, null);
+                state.lightCoords, OverlayTexture.NO_OVERLAY, 0, state.breakProgress);
 
         poseStack.popPose();
     }

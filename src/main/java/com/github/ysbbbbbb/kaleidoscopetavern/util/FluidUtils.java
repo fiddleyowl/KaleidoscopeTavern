@@ -22,7 +22,7 @@ public class FluidUtils {
     public static boolean emptyItem(LivingEntity user, ItemAccess bucket, FluidStacksResourceHandler handler, int amount) {
         // 开始把桶中的流体转移到流体容器中
         var stackFluid = bucket.getCapability(Capabilities.Fluid.ITEM);
-        if (stackFluid == null || stackFluid.getResource(0).isEmpty()) {
+        if (stackFluid == null) {
             return false;
         }
         var moved = ResourceHandlerUtil.moveFirst(stackFluid, handler, _ -> true, amount, null);

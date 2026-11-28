@@ -63,7 +63,7 @@ public class PressingTubCategory implements IRecipeCategory<RecipeHolder<Pressin
     private void drawCenteredString(GuiGraphicsExtractor guiGraphics, Component text) {
         Font font = Minecraft.getInstance().font;
         FormattedCharSequence sequence = text.getVisualOrderText();
-        guiGraphics.text(font, sequence, (WIDTH - font.width(sequence) - 5), 42, 0x555555, false);
+        guiGraphics.text(font, sequence, (WIDTH - font.width(sequence) - 5), 42, 0xFF555555, false);
     }
 
     @Override

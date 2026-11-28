@@ -157,8 +157,6 @@ public abstract class TextBlockEntityRender<T extends TextBlockEntity, S extends
             return true;
         }
         Entity entity = mc.getCameraEntity();
-        BlockPos blockPos = state.blockPos;
-        return entity != null && blockPos != null
-               && entity.distanceToSqr(Vec3.atCenterOf(blockPos)) < OUTLINE_RENDER_DISTANCE;
+        return entity != null && entity.distanceToSqr(Vec3.atCenterOf(state.blockPos)) < OUTLINE_RENDER_DISTANCE;
     }
 }

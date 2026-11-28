@@ -52,7 +52,7 @@ final class NamespaceGameTests {
         h.assertTrue(level.recipeAccess().byKey(originalRecipe).isPresent(), "Missing upstream grass board recipe ID");
         var renamedRecipe = ResourceKey.create(Registries.RECIPE, KaleidoscopeTavern.modLoc("grass_sandwich_board_from_short_grass"));
         h.assertTrue(level.recipeAccess().byKey(renamedRecipe).isEmpty(), "Unexpected renamed grass board recipe ID");
-        h.assertTrue(ModItems.GRAPE.get().builtInRegistryHolder().is(TagCommon.LEGACY_FRUITS_GRAPES), "Missing forge grape tag");
+        h.assertTrue(TagCommon.FRUITS_GRAPES.location().toString().equals("c:fruits/grapes"), "Grape tag differs from upstream NeoForge");
         h.assertTrue(ModItems.GRAPE.get().builtInRegistryHolder().is(TagCommon.FRUITS_GRAPES), "Missing c grape tag");
         h.assertTrue(!BottleBlockItem.isValidForShaker(((BottleBlockItem) ModItems.WINE.get()).getFilledStack(3)), "Shaker accepted level 3 wine");
         h.assertTrue(BottleBlockItem.isValidForShaker(((BottleBlockItem) ModItems.WINE.get()).getFilledStack(4)), "Shaker rejected level 4 wine");

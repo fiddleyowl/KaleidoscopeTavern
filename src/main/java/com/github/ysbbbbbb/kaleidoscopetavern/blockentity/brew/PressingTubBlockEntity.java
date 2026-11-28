@@ -162,6 +162,10 @@ public class PressingTubBlockEntity extends BaseBlockEntity implements IPressing
 
             // 准备放入的流体
             FluidStack fluidStack = new FluidStack(recipe.getFluid(), recipe.getFluidAmount());
+            if (fluidStack.isEmpty()) {
+                playFailPressEffect(stack);
+                return false;
+            }
             FluidStack fluidInTub = FluidUtil.getStack(this.fluid, 0);
 
             // 如果已经有流体，但是结果不匹配，无法继续压榨
@@ -189,9 +193,10 @@ public class PressingTubBlockEntity extends BaseBlockEntity implements IPressing
 
             // 成功压榨，增加液体量，减少物品槽内的物品数量
             try (Transaction tx = Transaction.openRoot()) {
-                this.fluid.insert(0, FluidResource.of(fluidStack), fluidStack.getAmount(), tx);
-                ItemResource itemResource = this.items.getResource(0);
-                this.items.extract(0, itemResource, 1, tx);
+                if (this.fluid.insert(0, FluidResource.of(fluidStack), fluidStack.getAmount(), tx) == 0
+                        || this.items.extract(0, ItemResource.of(stack), 1, tx) != 1) {
+                    return false;
+                }
                 tx.commit();
             }
 

@@ -16,6 +16,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundSetActionBarTextPacket;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -207,7 +208,7 @@ public abstract class AbstractStorageBlock extends HorizontalDirectionalBlock im
     }
 
     protected void popBottle(Level level, BlockPos pos, BlockState state) {
-        if (level.isClientSide() || !(level.getBlockEntity(pos) instanceof StorageBlockEntity storage)) {
+        if (!(level instanceof ServerLevel serverLevel) || !(serverLevel.getBlockEntity(pos) instanceof StorageBlockEntity storage)) {
             return;
         }
 
@@ -238,7 +239,7 @@ public abstract class AbstractStorageBlock extends HorizontalDirectionalBlock im
             Vec3 shootPos = this.getShootPos(direction, pos, slot);
             Vec3 movement = this.getMovement(direction, pos, slot);
 
-            drink.makeThrownPotion((net.minecraft.server.level.ServerLevel) level, shootPos.x(), shootPos.y(), shootPos.z(), brewLevel, null, movement);
+            drink.makeThrownPotion(serverLevel, shootPos.x(), shootPos.y(), shootPos.z(), brewLevel, null, movement);
             level.playSound(null, pos, ModSounds.HOLDER_POP.get(), SoundSource.BLOCKS, 0.9F, 1.0F);
             return;
         }

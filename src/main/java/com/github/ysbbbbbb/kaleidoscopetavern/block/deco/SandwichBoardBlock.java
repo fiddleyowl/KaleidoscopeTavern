@@ -181,7 +181,7 @@ public class SandwichBoardBlock extends BaseEntityBlock implements SimpleWaterlo
     public BlockState getStateForPlacement(BlockPlaceContext context) {
         BlockPos pos = context.getClickedPos();
         Level level = context.getLevel();
-        if (pos.getY() < level.getMaxY() - 1 && level.getBlockState(pos.above()).canBeReplaced(context)) {
+        if (level.isInsideBuildHeight(pos.getY() + 1) && level.getBlockState(pos.above()).canBeReplaced(context)) {
             return this.defaultBlockState()
                     .setValue(ROTATION, net.minecraft.world.level.block.state.properties.RotationSegment.convertToSegment(context.getRotation()))
                     .setValue(HALF, Half.BOTTOM)

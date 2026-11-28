@@ -20,7 +20,7 @@ public class PressingTubRecipeSerializer {
     public static final MapCodec<PressingTubRecipe> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
             Ingredient.CODEC.fieldOf("ingredient").forGetter(PressingTubRecipe::input),
             BuiltInRegistries.FLUID.byNameCodec().fieldOf("fluid").forGetter(PressingTubRecipe::getFluid),
-            Codec.INT.optionalFieldOf("fluid_amount", DEFAULT_FLUID_AMOUNT).forGetter(PressingTubRecipe::getFluidAmount)
+            Codec.intRange(1, Integer.MAX_VALUE).optionalFieldOf("fluid_amount", DEFAULT_FLUID_AMOUNT).forGetter(PressingTubRecipe::getFluidAmount)
     ).apply(instance, PressingTubRecipe::new));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, PressingTubRecipe> STREAM_CODEC = new StreamCodec<>() {

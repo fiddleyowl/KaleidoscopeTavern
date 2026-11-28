@@ -5,6 +5,7 @@ import com.github.ysbbbbbb.kaleidoscopetavern.item.SignatureCocktailBlockItem;
 import net.minecraft.client.color.block.BlockTintSource;
 import net.minecraft.client.color.item.ItemTintSource;
 import net.minecraft.core.BlockPos;
+import net.minecraft.util.ARGB;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.client.renderer.block.BlockAndTintGetter;
 import net.minecraft.world.level.block.state.BlockState;
@@ -15,12 +16,12 @@ public class SignatureCocktailColor {
         @Override
         public int colorInWorld(BlockState state, BlockAndTintGetter level, BlockPos pos) {
             if (level == null || pos == null) {
-                return 0xFFFFFF;
+                return this.color(state);
             }
             if (level.getBlockEntity(pos) instanceof SignatureCocktailBlockEntity be) {
-                return be.getColor();
+                return ARGB.opaque(be.getColor());
             }
-            return 0xFFFFFF;
+            return this.color(state);
         }
     }
 

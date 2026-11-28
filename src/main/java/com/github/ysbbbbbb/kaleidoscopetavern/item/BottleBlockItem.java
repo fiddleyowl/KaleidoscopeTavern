@@ -85,8 +85,12 @@ public class BottleBlockItem extends BlockItem {
             Component brewLevelText = Component.translatable("message.kaleidoscope_tavern.barrel.brew_level.%d".formatted(brewLevel));
             builder.accept(Component.translatable("tooltip.kaleidoscope_tavern.bottle_block.brew_level", brewLevelText).withStyle(ChatFormatting.GRAY));
 
+            var registries = context.registries();
+            if (registries == null) {
+                return;
+            }
             List<MobEffectInstance> effectsShow = DrinkEffectResolver.guaranteedInstances(
-                    DrinkEffectResolver.entriesFor(context.registries(), stack, brewLevel)
+                    DrinkEffectResolver.entriesFor(registries, stack, brewLevel)
             );
 
             if (!effectsShow.isEmpty()) {

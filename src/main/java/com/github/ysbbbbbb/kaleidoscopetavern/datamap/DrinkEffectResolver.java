@@ -9,12 +9,24 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemStackTemplate;
+import net.neoforged.neoforge.server.ServerLifecycleHooks;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.WeakHashMap;
 
 public final class DrinkEffectResolver {
+    // 每个客户端连接都有独立的注册表，切换世界时不会复用上一次的同步结果。
+    private static final Map<HolderLookup.Provider, List<DrinkEffectData>> CLIENT_ENTRIES =
+            Collections.synchronizedMap(new WeakHashMap<>());
+
+    public static void setClientEntries(HolderLookup.Provider registries, List<DrinkEffectData> entries) {
+        CLIENT_ENTRIES.put(registries, List.copyOf(entries));
+    }
+
     public static Optional<DrinkEffectData> get(HolderLookup.Provider registries, ItemStack stack) {
         return get(registries, new ItemStackTemplate(stack.getItem()));
     }
@@ -24,16 +36,18 @@ public final class DrinkEffectResolver {
     }
 
     public static Optional<DrinkEffectData> get(HolderLookup.Provider registries, ItemStackTemplate template) {
-        return registries.lookup(ModDatapackRegistries.DRINK_EFFECT).flatMap(lookup -> {
-            var iterator = lookup.listElements().iterator();
-            while (iterator.hasNext()) {
-                DrinkEffectData data = iterator.next().value();
-                if (data.item().equals(template)) {
-                    return Optional.of(data);
-                }
-            }
-            return Optional.empty();
-        });
+        var server = ServerLifecycleHooks.getCurrentServer();
+        if (server != null && registries == server.registryAccess()) {
+            return DrinkEffectDataReloadListener.entries(server).stream().filter(data -> data.item().equals(template)).findFirst();
+        }
+
+        var entries = CLIENT_ENTRIES.get(registries);
+        if (entries != null) {
+            return entries.stream().filter(data -> data.item().equals(template)).findFirst();
+        }
+
+        return registries.lookup(ModDatapackRegistries.DRINK_EFFECT).flatMap(lookup -> lookup.listElements()
+                .map(holder -> holder.value()).filter(data -> data.item().equals(template)).findFirst());
     }
 
     public static List<DrinkEffectData.Entry> entriesFor(HolderLookup.Provider registries, ItemStack stack, int brewLevel) {

@@ -11,11 +11,13 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import org.jetbrains.annotations.Nullable;
 
 public class TapBlockEntity extends BaseBlockEntity {
     /**
-     * 龙头取酒耗时 30 tick，前 5 tick 会有粒子效果，后 15 tick 没有粒子效果
+     * 龙头取酒耗时 30 tick，前 5 tick 会有粒子效果
      */
     public static final int TAKE_DRINK_TICKS = 30;
     public static final int TAKE_DRINK_PARTICLE_TICKS = 5;
@@ -37,6 +39,7 @@ public class TapBlockEntity extends BaseBlockEntity {
     private int state = 0;
     private @Nullable ParticleOptions particle = null;
     private int tickCounter = 0;
+    private long extractionTick;
 
     public TapBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlocks.TAP_BE.get(), pos, state);
@@ -45,20 +48,20 @@ public class TapBlockEntity extends BaseBlockEntity {
     public void tick(Level level) {
         // 如果自己的状态是关闭状态，不 tick
         BlockState blockState = this.getBlockState();
-        if (!blockState.getValue(TapBlock.OPEN)) {
+        if (!(level instanceof ServerLevel serverLevel) || !blockState.getValue(TapBlock.OPEN)) {
             return;
         }
 
         this.tickCounter++;
 
         if (this.state == TAKE_DRINK_STATE) {
-            this.onTakeDrink(level);
+            this.onTakeDrink(serverLevel);
         } else if (state == EMPTY_OPEN_STATE) {
-            this.onEmptyOpen(level);
+            this.onEmptyOpen(serverLevel);
         }
     }
 
-    private void onTakeDrink(Level level) {
+    private void onTakeDrink(ServerLevel level) {
         if (this.particle == null) {
             return;
         }
@@ -72,18 +75,16 @@ public class TapBlockEntity extends BaseBlockEntity {
         if (this.tickCounter > TAKE_DRINK_PARTICLE_TICKS) {
             return;
         }
-        if (level instanceof ServerLevel serverLevel) {
-            BlockPos pos = this.getBlockPos();
-            serverLevel.sendParticles(particle,
-                    pos.getX() + 0.5, pos.getY() + 0.25, pos.getZ() + 0.5,
-                    1, 0, 0, 0, 0);
-        }
+        BlockPos pos = this.getBlockPos();
+        level.sendParticles(particle,
+                pos.getX() + 0.5, pos.getY() + 0.25, pos.getZ() + 0.5,
+                1, 0, 0, 0, 0);
     }
 
-    private void onEmptyOpen(Level level) {
+    private void onEmptyOpen(ServerLevel level) {
         BlockPos pos = this.getBlockPos();
-        if (level instanceof ServerLevel serverLevel && this.tickCounter % 2 == 0) {
-            serverLevel.sendParticles(ParticleTypes.CLOUD,
+        if (this.tickCounter % 2 == 0) {
+            level.sendParticles(ParticleTypes.CLOUD,
                     pos.getX() + 0.5, pos.getY() + 0.25, pos.getZ() + 0.5,
                     1, 0.1, 0.1, 0.1, 0.01);
         }
@@ -108,5 +109,41 @@ public class TapBlockEntity extends BaseBlockEntity {
     public void setState(int state) {
         this.state = state;
         this.tickCounter = 0;
+    }
+
+    public void startExtraction(@Nullable ParticleOptions particle, long gameTime) {
+        this.setParticle(particle);
+        this.setState(TAKE_DRINK_STATE);
+        this.extractionTick = gameTime + TAKE_DRINK_TICKS;
+        this.setChanged();
+    }
+
+    public void resetExtraction() {
+        this.setParticle(null);
+        this.setState(DEFAULT_STATE);
+        this.extractionTick = 0;
+        this.setChanged();
+    }
+
+    public boolean isEmptyOpening() {
+        return this.state == EMPTY_OPEN_STATE;
+    }
+
+    public int remainingExtractionTicks(long gameTime) {
+        return (int) Math.clamp(this.extractionTick - gameTime, 0, TAKE_DRINK_TICKS);
+    }
+
+    @Override
+    protected void loadAdditional(ValueInput input) {
+        super.loadAdditional(input);
+        this.extractionTick = input.getLongOr("extraction_tick", 0);
+    }
+
+    @Override
+    protected void saveAdditional(ValueOutput output) {
+        super.saveAdditional(output);
+        if (this.extractionTick != 0) {
+            output.putLong("extraction_tick", this.extractionTick);
+        }
     }
 }

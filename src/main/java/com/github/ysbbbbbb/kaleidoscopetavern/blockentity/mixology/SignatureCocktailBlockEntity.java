@@ -3,11 +3,14 @@ package com.github.ysbbbbbb.kaleidoscopetavern.blockentity.mixology;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import com.github.ysbbbbbb.kaleidoscopetavern.blockentity.BaseBlockEntity;
+import com.github.ysbbbbbb.kaleidoscopetavern.client.BlockTintClient;
 import com.github.ysbbbbbb.kaleidoscopetavern.datamap.data.DrinkEffectData;
 import com.github.ysbbbbbb.kaleidoscopetavern.init.ModBlocks;
 import com.google.common.collect.Lists;
 import com.mojang.serialization.Codec;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.Connection;
+import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.List;
@@ -34,6 +37,15 @@ public class SignatureCocktailBlockEntity extends BaseBlockEntity {
         super.saveAdditional(output);
         output.store("effects", EFFECTS_CODEC, this.effects);
         output.putInt("color", this.color);
+    }
+
+    @Override
+    public void onDataPacket(Connection connection, ValueInput input) {
+        int previousColor = this.color;
+        super.onDataPacket(connection, input);
+        if (connection.getDirection() == PacketFlow.CLIENTBOUND && this.color != previousColor) {
+            BlockTintClient.refreshChunk(worldPosition);
+        }
     }
 
     public List<DrinkEffectData.Entry> getEffects() {

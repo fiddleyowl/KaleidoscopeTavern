@@ -59,6 +59,12 @@ public class SitEntity extends Entity {
     }
 
     @Override
+    public boolean saveAsPassenger(ValueOutput output) {
+        // 乘坐要求实体类型可序列化，临时座位本身无需写入存档。
+        return false;
+    }
+
+    @Override
     public void tick() {
         if (!this.level().isClientSide()) {
             this.checkBelowWorld();

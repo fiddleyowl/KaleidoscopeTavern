@@ -85,12 +85,15 @@ public class TapBlock extends BaseEntityBlock implements SimpleWaterloggedBlock 
 
     @Override
     public void neighborChanged(BlockState state, Level level, BlockPos pos, Block block, @Nullable Orientation orientation, boolean movedByPiston) {
+        if (!(level instanceof ServerLevel serverLevel)) {
+            return;
+        }
         boolean hasSignal = level.hasNeighborSignal(pos) || level.hasNeighborSignal(pos.above());
         boolean triggered = state.getValue(TRIGGERED);
         // 如果有信号，且是关闭状态，此时可以尝试打开
         if (hasSignal && !triggered) {
             if (!state.getValue(OPEN)) {
-                this.tryOpen(state, level, pos, null);
+                this.tryOpen(state, serverLevel, pos, null);
             }
             BlockState newState = level.getBlockState(pos);
             level.setBlock(pos, newState.setValue(TRIGGERED, true), Block.UPDATE_NONE);
@@ -103,23 +106,27 @@ public class TapBlock extends BaseEntityBlock implements SimpleWaterloggedBlock 
     @Override
     public InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
                                        Player player, InteractionHand hand, BlockHitResult hitResult) {
-        if (hand == InteractionHand.MAIN_HAND) {
-            // 如果龙头已经是开启的，直接无视条件关闭
-            if (state.getValue(OPEN)) {
-                state = state.setValue(OPEN, false);
-                level.setBlockAndUpdate(pos, state);
-
-                level.playSound(null, pos, SoundEvents.IRON_TRAPDOOR_CLOSE, SoundSource.BLOCKS, 1.0F, 0.8F);
-                return InteractionResult.SUCCESS;
-            }
-
-            this.tryOpen(state, level, pos, player);
+        if (hand != InteractionHand.MAIN_HAND) {
+            return InteractionResult.PASS;
+        }
+        // 服务端判定容器和配方，并同步龙头的状态。
+        if (!(level instanceof ServerLevel serverLevel)) {
             return InteractionResult.SUCCESS;
         }
-        return InteractionResult.PASS;
+        // 如果龙头已经是开启的，直接无视条件关闭
+        if (state.getValue(OPEN)) {
+            if (serverLevel.getBlockEntity(pos) instanceof TapBlockEntity tapEntity) {
+                tapEntity.resetExtraction();
+            }
+            serverLevel.setBlockAndUpdate(pos, state.setValue(OPEN, false));
+            serverLevel.playSound(null, pos, SoundEvents.IRON_TRAPDOOR_CLOSE, SoundSource.BLOCKS, 1.0F, 0.8F);
+        } else {
+            this.tryOpen(state, serverLevel, pos, player);
+        }
+        return InteractionResult.SUCCESS;
     }
 
-    private void tryOpen(BlockState state, Level level, BlockPos pos, @Nullable Player player) {
+    private void tryOpen(BlockState state, ServerLevel level, BlockPos pos, @Nullable Player player) {
         Direction tapFacing = state.getValue(FACING);
         BlockPos sourcePos = pos.relative(tapFacing.getOpposite());
         BlockState sourceState = level.getBlockState(sourcePos);
@@ -141,10 +148,7 @@ public class TapBlock extends BaseEntityBlock implements SimpleWaterloggedBlock 
         if (behavior.isMatch(level, player, pos, state, sourceState, belowState)) {
             ParticleOptions particle = behavior.onStartExtract(level, player, pos, state, sourceState, belowState);
             if (level.getBlockEntity(pos) instanceof TapBlockEntity tapEntity) {
-                if (particle != null) {
-                    tapEntity.setParticle(particle);
-                }
-                tapEntity.setState(TAKE_DRINK_STATE);
+                tapEntity.startExtraction(particle, level.getGameTime());
             }
             state = state.setValue(OPEN, true);
             level.setBlockAndUpdate(pos, state);
@@ -159,8 +163,8 @@ public class TapBlock extends BaseEntityBlock implements SimpleWaterloggedBlock 
     /**
      * 龙头空拧，此时会有一些特殊的粒子效果，并且持续一小段时间，最后自动关闭
      */
-    private void emptyOpen(Level level, BlockPos pos, BlockState blockState) {
-        // 将龙头设置为关闭状态
+    private void emptyOpen(ServerLevel level, BlockPos pos, BlockState blockState) {
+        // 短暂打开龙头
         level.setBlockAndUpdate(pos, blockState.setValue(OPEN, true));
         level.playSound(null, pos, SoundEvents.IRON_TRAPDOOR_OPEN, SoundSource.BLOCKS, 1.0F, 0.8F);
 
@@ -177,6 +181,19 @@ public class TapBlock extends BaseEntityBlock implements SimpleWaterloggedBlock 
             return;
         }
 
+        if (level.getBlockEntity(pos) instanceof TapBlockEntity tapEntity) {
+            if (tapEntity.isEmptyOpening()) {
+                return;
+            }
+            // 关了再开时，先前排队的方块 tick 可能早于本次取酒的结束时间。
+            int remaining = tapEntity.remainingExtractionTicks(level.getGameTime());
+            if (remaining > 0) {
+                level.scheduleTick(pos, this, remaining);
+                return;
+            }
+            tapEntity.resetExtraction();
+        }
+
         Direction tapFacing = state.getValue(FACING);
         BlockPos sourcePos = pos.relative(tapFacing.getOpposite());
         BlockState sourceState = level.getBlockState(sourcePos);
@@ -185,10 +202,6 @@ public class TapBlock extends BaseEntityBlock implements SimpleWaterloggedBlock 
         level.setBlockAndUpdate(pos, state.setValue(OPEN, false));
         // 关闭音效
         level.playSound(null, pos, SoundEvents.IRON_TRAPDOOR_CLOSE, SoundSource.BLOCKS, 1.0F, 0.8F);
-        if (level.getBlockEntity(pos) instanceof TapBlockEntity tapEntity) {
-            tapEntity.setParticle(null);
-            tapEntity.setState(DEFAULT_STATE);
-        }
 
         if (!TapBehaviorManager.contains(sourceState)) {
             return;

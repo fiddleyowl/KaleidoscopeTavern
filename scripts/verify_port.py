@@ -124,7 +124,7 @@ config_pattern = r'builder\.(?:push|define)\("([^"]+)"'
 check(re.findall(config_pattern, git('show', f'{UPSTREAM}:{config_path}').decode()) ==
       re.findall(config_pattern, (ROOT / config_path).read_text()), 'Configuration key names or sections changed')
 
-# Normalize vanilla directory names only; the rest of a path is a public resource ID.
+# Normalize native directories and the Forge common tags migrated to c by NeoForge.
 def current_resource_path(path):
     for prefix in ['src/main/resources/', 'src/generated/resources/']:
         if path.startswith(prefix):
@@ -132,6 +132,8 @@ def current_resource_path(path):
             break
     parts = path.split('/')
     if parts[0] == 'data' and len(parts) > 3:
+        if parts[1:3] == ['forge', 'tags']:
+            parts[1] = 'c'
         parts[2] = {'recipes': 'recipe', 'loot_tables': 'loot_table', 'advancements': 'advancement',
                     'structures': 'structure'}.get(parts[2], parts[2])
         if parts[2] == 'tags':
@@ -151,6 +153,27 @@ for path in paths:
     check(resource(target) is not None, f'Missing public resource from {UPSTREAM[:7]}: {target}')
     checked += 1
 print(f'Public resource paths from {UPSTREAM[:7]}: {checked} checked')
+
+# Public tag namespaces follow the official NeoForge branch, including legacy aliases.
+neoforge_paths = git('ls-tree', '-r', '--name-only', UPSTREAM_NEOFORGE).decode().splitlines()
+for namespace in ['c', 'forge']:
+    expected = {
+        path.split('/resources/', 1)[1]: path for path in neoforge_paths
+        if any(path.startswith(f'{prefix}data/{namespace}/tags/')
+               for prefix in ['src/main/resources/', 'src/generated/resources/']) and path.endswith('.json')
+    }
+    actual = {
+        str(path.relative_to(base)) for base in RESOURCE_ROOTS
+        for path in (base / f'data/{namespace}/tags').rglob('*.json')
+    }
+    check(actual == set(expected),
+          f'{namespace}: public tags differ from NeoForge upstream: missing {set(expected) - actual}, extra {actual - set(expected)}')
+    for relative, upstream_path in expected.items():
+        current = resource(relative)
+        check(current is not None and json.loads(current.read_bytes()) ==
+              json.loads(git('show', f'{UPSTREAM_NEOFORGE}:{upstream_path}')),
+              f'Public tag content differs from NeoForge upstream: {relative}')
+    print(f'{namespace}: {len(actual)} public tags match official NeoForge upstream')
 
 # Binary assets remain byte-identical; all original translation keys and values are retained.
 binaries = 0

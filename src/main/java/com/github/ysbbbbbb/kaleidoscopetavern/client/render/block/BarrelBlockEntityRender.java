@@ -54,6 +54,10 @@ public class BarrelBlockEntityRender implements BlockEntityRenderer<BarrelBlockE
         BlockEntityRenderer.super.extractRenderState(barrel, state, partialTicks, cameraPosition, breakProgress);
         state.direction = barrel.getBlockState().getValue(BarrelBlock.FACING);
         state.isOpen = barrel.isOpen();
+        if (!state.isOpen) {
+            state.itemCount = 0;
+            return;
+        }
         var fluidResource = barrel.getFluid().getResource(0);
         state.fluid = fluidResource.isEmpty() ? null : fluidResource.getFluid();
         state.fluidAmount = barrel.getFluid().getAmountAsInt(0);
@@ -76,6 +80,7 @@ public class BarrelBlockEntityRender implements BlockEntityRenderer<BarrelBlockE
                 for (int i = 0; i < count && globalIndex < BarrelRenderState.MAX_RENDER_ITEMS; i++) {
                     this.itemModelResolver.updateForTopItem(state.itemRenders[globalIndex], stack,
                             ItemDisplayContext.FIXED, level, null, 0);
+                    state.itemSlots[globalIndex] = index;
                     globalIndex++;
                 }
             }
@@ -112,7 +117,7 @@ public class BarrelBlockEntityRender implements BlockEntityRenderer<BarrelBlockE
         poseStack.mulPose(Axis.YN.rotationDegrees(180 - facing.get2DDataValue() * 90));
 
         submitNodeCollector.submitModel(this.model, state, poseStack, LARGE_TEXTURE,
-                state.lightCoords, OverlayTexture.NO_OVERLAY, 0, null);
+                state.lightCoords, OverlayTexture.NO_OVERLAY, 0, state.breakProgress);
 
         poseStack.popPose();
     }
@@ -148,15 +153,16 @@ public class BarrelBlockEntityRender implements BlockEntityRenderer<BarrelBlockE
 
             poseStack.pushPose();
 
-            float x = stableRandom(seed, i, i + 1) * 0.4f;
-            float z = stableRandom(seed, i, i + 2) * 0.4f;
-            float y = (float) (i / 4) * 0.025f + stableRandom(seed, i, i + 3) * 0.05f;
+            int slot = state.itemSlots[i];
+            float x = stableRandom(seed, i, slot + 1) * 0.4f;
+            float z = stableRandom(seed, i, slot + 2) * 0.4f;
+            float y = (float) (i / 4) * 0.025f + stableRandom(seed, i, slot + 3) * 0.05f;
 
             // 添加一些上下浮动效果
             y += (float) (Math.sin(time / 10f + i) * 0.02f);
 
-            float yRot = stableRandom(seed, i, i + 4) * 5f;
-            float zRot = stableRandom(seed, i, i + 5) * 360f;
+            float yRot = stableRandom(seed, i, slot + 4) * 5f;
+            float zRot = stableRandom(seed, i, slot + 5) * 360f;
 
             poseStack.translate(0.5f + x, 2.7f + y, 0.5f + z);
             poseStack.scale(0.5f, 0.5f, 0.5f);

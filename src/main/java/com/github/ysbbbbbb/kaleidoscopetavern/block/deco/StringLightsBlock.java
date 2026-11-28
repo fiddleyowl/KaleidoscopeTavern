@@ -8,9 +8,9 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.util.ParticleUtils;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -119,7 +119,10 @@ public class StringLightsBlock extends HorizontalDirectionalBlock implements Sim
                     .setValue(WATERLOGGED, state.getValue(WATERLOGGED));
             level.setBlockAndUpdate(pos, transform);
             level.playSound(null, pos, SoundEvents.DYE_USE, SoundSource.BLOCKS);
-            ParticleUtils.spawnParticleInBlock(level, pos, 10, ParticleTypes.HAPPY_VILLAGER);
+            if (level instanceof ServerLevel serverLevel) {
+                serverLevel.sendParticles(ParticleTypes.HAPPY_VILLAGER, pos.getX() + 0.5, pos.getY() + 0.5,
+                        pos.getZ() + 0.5, 10, 0.3, 0.3, 0.3, 0.02);
+            }
             if (!player.isCreative()) {
                 stack.shrink(1);
             }

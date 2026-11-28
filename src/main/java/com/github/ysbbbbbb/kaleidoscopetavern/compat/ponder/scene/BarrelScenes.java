@@ -17,13 +17,11 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
 public class BarrelScenes {
     public static void introduction(SceneBuilder scene, SceneBuildingUtil util) {
-        Level level = Minecraft.getInstance().level;
-        if (level == null) {
+        if (Minecraft.getInstance().level == null) {
             return;
         }
 
@@ -107,9 +105,6 @@ public class BarrelScenes {
         tap.modifyBlock((s) -> s.setValue(TapBlock.OPEN, true), false);
         tap.modifyBlockEntity(TapBlockEntity.class, (be) -> {
             be.setState(TapBlockEntity.TAKE_DRINK_STATE);
-        });
-        barrel.modifyBlockEntity(BarrelBlockEntity.class, (be) -> {
-            be.doTapExtract(level, tap.pos);
         });
         ParticleEmitter emitter = scene.effects().simpleParticleEmitter(ModParticles.WATER_TAP_DRIP.get(), new Vec3(0, -0.01, 0));
         for (int i = 0; i < 42; i++) {

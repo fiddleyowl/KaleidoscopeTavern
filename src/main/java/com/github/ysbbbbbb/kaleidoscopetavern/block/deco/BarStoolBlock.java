@@ -129,8 +129,13 @@ public class BarStoolBlock extends BaseEntityBlock implements SimpleWaterloggedB
             if (entities.isEmpty()) {
                 SitEntity entitySit = new SitEntity(level, pos, 0.875);
                 entitySit.setYRot(state.getValue(FACING).toYRot());
-                level.addFreshEntity(entitySit);
-                player.startRiding(entitySit, true, true);
+                if (!level.addFreshEntity(entitySit)) {
+                    return InteractionResult.PASS;
+                }
+                if (!player.startRiding(entitySit, true, true)) {
+                    entitySit.discard();
+                    return InteractionResult.PASS;
+                }
                 if (level.getBlockEntity(pos) instanceof BarStoolBlockEntity blockEntity) {
                     blockEntity.setSitEntity(entitySit);
                 }

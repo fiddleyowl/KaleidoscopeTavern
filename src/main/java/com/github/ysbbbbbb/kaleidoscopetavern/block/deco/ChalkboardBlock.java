@@ -126,7 +126,7 @@ public class ChalkboardBlock extends BaseEntityBlock implements SimpleWaterlogge
         BlockPos pos = context.getClickedPos();
         Level level = context.getLevel();
         FluidState fluidState = context.getLevel().getFluidState(pos);
-        if (pos.getY() < level.getMaxY() - 1 && level.getBlockState(pos.above()).canBeReplaced(context)) {
+        if (level.isInsideBuildHeight(pos.getY() + 1) && level.getBlockState(pos.above()).canBeReplaced(context)) {
             Direction clickedFace = context.getClickedFace();
             if (clickedFace.getAxis().isVertical()) {
                 clickedFace = context.getHorizontalDirection().getOpposite();

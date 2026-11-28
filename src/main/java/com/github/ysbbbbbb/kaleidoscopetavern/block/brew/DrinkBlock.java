@@ -7,6 +7,7 @@ import com.github.ysbbbbbb.kaleidoscopetavern.util.VoxelShapeUtils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
@@ -113,13 +114,13 @@ public class DrinkBlock extends BottleBlock implements EntityBlock {
     @Override
     public void onProjectileHit(Level level, BlockState state, BlockHitResult hit, Projectile projectile) {
         // 获取其中所含的效果等级最高的酒
-        if (level.isClientSide()) {
+        if (!(level instanceof ServerLevel serverLevel)) {
             super.onProjectileHit(level, state, hit, projectile);
             return;
         }
 
         BlockPos pos = hit.getBlockPos();
-        if (!(level.getBlockEntity(pos) instanceof DrinkBlockEntity be)) {
+        if (!(serverLevel.getBlockEntity(pos) instanceof DrinkBlockEntity be)) {
             super.onProjectileHit(level, state, hit, projectile);
             return;
         }
@@ -137,7 +138,7 @@ public class DrinkBlock extends BottleBlock implements EntityBlock {
 
         // 生成药水云
         if (maxBrewLevel > 0 && this.asItem() instanceof DrinkBlockItem item) {
-            item.makeThrownPotion(level, pos.getX(), pos.getY(), pos.getZ(), maxBrewLevel, projectile.getOwner());
+            item.makeThrownPotion(serverLevel, pos.getX(), pos.getY(), pos.getZ(), maxBrewLevel, projectile.getOwner());
         }
 
         super.onProjectileHit(level, state, hit, projectile);

@@ -7,7 +7,7 @@ import com.github.ysbbbbbb.kaleidoscopetavern.init.ModDataComponents;
 import com.google.common.collect.Lists;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.effect.MobEffect;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
@@ -45,19 +45,8 @@ public class SignatureCocktailBlockItem extends CocktailBlockItem {
 
     @Override
     protected void addDrinkEffect(ItemStack drink, Level level, LivingEntity entity) {
-        List<DrinkEffectData.Entry> effects = getEffects(drink);
-        for (DrinkEffectData.Entry entry : effects) {
-            if (!level.isClientSide() && level.getRandom().nextFloat() < entry.probability()) {
-                MobEffect effect = entry.effect().value();
-                int amplifier = entry.amplifier();
-                if (effect.isInstantenous()) {
-                    effect.applyInstantenousEffect((net.minecraft.server.level.ServerLevel) level, entity, entity, entity, amplifier, 1.0);
-                } else {
-                    int duration = entry.duration() * 20;
-                    MobEffectInstance instance = new MobEffectInstance(entry.effect(), duration, amplifier);
-                    entity.addEffect(instance);
-                }
-            }
+        if (level instanceof ServerLevel serverLevel) {
+            applyDrinkEffects(getEffects(drink), serverLevel, entity);
         }
     }
 

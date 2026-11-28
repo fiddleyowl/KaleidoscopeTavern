@@ -90,7 +90,7 @@ public class PendantLampBlock extends HorizontalDirectionalBlock {
     public BlockState getStateForPlacement(BlockPlaceContext context) {
         BlockPos pos = context.getClickedPos();
         Level level = context.getLevel();
-        if (pos.getY() > level.getMinY() + 1 && level.getBlockState(pos.below()).canBeReplaced(context)) {
+        if (level.isInsideBuildHeight(pos.getY() - 1) && level.getBlockState(pos.below()).canBeReplaced(context)) {
             return this.defaultBlockState()
                     .setValue(FACING, context.getHorizontalDirection())
                     .setValue(HALF, DoubleBlockHalf.UPPER);

@@ -12,6 +12,7 @@ public class BarrelRenderState extends BlockEntityRenderState {
      */
     public static final int MAX_RENDER_ITEMS = 36;
     public final ItemStackRenderState[] itemRenders = createItemRenderArray();
+    public final int[] itemSlots = new int[MAX_RENDER_ITEMS];
 
     public Direction direction = Direction.NORTH;
     public boolean isOpen = false;

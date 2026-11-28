@@ -1,0 +1,9 @@
+{
+  "type": "kaleidoscope_tavern:barrel",
+  "ingredients": ["minecraft:golden_carrot"],
+  "fluid": "minecraft:water",
+  "carrier": "minecraft:dirt",
+  "result": {
+    "id": "minecraft:iron_sword"
+  }
+}

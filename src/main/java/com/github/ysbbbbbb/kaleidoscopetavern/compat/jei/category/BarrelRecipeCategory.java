@@ -67,7 +67,7 @@ public class BarrelRecipeCategory implements IRecipeCategory<RecipeHolder<Barrel
 
         builder.addSlot(RecipeIngredientRole.CRAFTING_STATION, 84, 117).add(recipe.carrier());
 
-        ItemStack outputStack = recipe.result().withCount(16).create();
+        ItemStack outputStack = recipe.previewResult();
         builder.addSlot(RecipeIngredientRole.OUTPUT, 152, 86).add(outputStack);
     }
 

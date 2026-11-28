@@ -12,6 +12,7 @@ import com.github.ysbbbbbb.kaleidoscopetavern.init.ModItems;
 import com.google.common.collect.Lists;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.effect.MobEffect;
@@ -75,14 +76,19 @@ public class CocktailBlockItem extends GlasswareBlockItem implements IHasContain
     }
 
     protected void addDrinkEffect(ItemStack drink, Level level, LivingEntity entity) {
-        var effects = DrinkEffectResolver.entriesFor(level.registryAccess(), drink, 0);
+        if (level instanceof ServerLevel serverLevel) {
+            applyDrinkEffects(DrinkEffectResolver.entriesFor(serverLevel.registryAccess(), drink, 0), serverLevel, entity);
+        }
+    }
+
+    protected static void applyDrinkEffects(List<DrinkEffectData.Entry> effects, ServerLevel level, LivingEntity entity) {
         for (DrinkEffectData.Entry entry : effects) {
-            if (!level.isClientSide() && level.getRandom().nextFloat() < entry.probability()) {
+            if (level.getRandom().nextFloat() < entry.probability()) {
                 MobEffect effect = entry.effect().value();
                 int amplifier = entry.amplifier();
                 if (effect.isInstantenous()) {
                     // 瞬时效果直接触发，不通过 addEffect
-                    effect.applyInstantenousEffect((net.minecraft.server.level.ServerLevel) level, entity, entity, entity, amplifier, 1.0);
+                    effect.applyInstantenousEffect(level, entity, entity, entity, amplifier, 1.0);
                 } else {
                     // json 里的持续时间是秒，但是内部游戏是 tick，需要转化
                     int duration = entry.duration() * 20;

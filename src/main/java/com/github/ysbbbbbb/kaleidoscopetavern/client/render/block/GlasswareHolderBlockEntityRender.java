@@ -7,6 +7,7 @@ import com.mojang.math.Axis;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 
 public class GlasswareHolderBlockEntityRender extends StorageBlockEntityRender<GlasswareHolderBlockEntity> {
     public GlasswareHolderBlockEntityRender(BlockEntityRendererProvider.Context context) {
@@ -21,7 +22,7 @@ public class GlasswareHolderBlockEntityRender extends StorageBlockEntityRender<G
             poseStack.translate(-0.25, 0.76, 0.75);
             poseStack.translate(0.5 * (i % 2), 0, 0.5 * (i / 2));
             poseStack.mulPose(Axis.XN.rotationDegrees(180));
-            state.items[i].submit(poseStack, collector, state.lightCoords, 0, 0);
+            state.items[i].submit(poseStack, collector, state.lightCoords, OverlayTexture.NO_OVERLAY, 0);
             poseStack.popPose();
         }
     }

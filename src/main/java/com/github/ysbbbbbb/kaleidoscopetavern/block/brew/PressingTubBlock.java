@@ -8,6 +8,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -117,7 +118,7 @@ public class PressingTubBlock extends BaseEntityBlock implements SimpleWaterlogg
         }
 
         // 然后尝试能否取出
-        if (pressingTub.getResult(player, ItemAccess.forPlayerInteraction(player, hand))) {
+        if (pressingTub.getResult(player, ItemAccess.forPlayerInteraction(player, hand).oneByOne())) {
             return InteractionResult.SUCCESS;
         }
 
@@ -131,18 +132,11 @@ public class PressingTubBlock extends BaseEntityBlock implements SimpleWaterlogg
     @Override
     public void fallOn(Level level, BlockState state, BlockPos pos, Entity entity, double fallDistance) {
         // 倾斜的果盘不能踩
-        if (state.getValue(TILT)) {
-            super.fallOn(level, state, pos, entity, fallDistance);
+        if (!state.getValue(TILT) && level instanceof ServerLevel serverLevel
+                && entity instanceof LivingEntity livingEntity
+                && serverLevel.getBlockEntity(pos) instanceof IPressingTub pressingTub
+                && pressingTub.press(livingEntity, fallDistance)) {
             return;
-        }
-
-        if (entity instanceof LivingEntity livingEntity) {
-            if (!(level.getBlockEntity(pos) instanceof IPressingTub pressingTub)) {
-                return;
-            }
-            if (pressingTub.press(livingEntity, fallDistance)) {
-                return;
-            }
         }
 
         // 如果压榨不成功，则正常掉落伤害

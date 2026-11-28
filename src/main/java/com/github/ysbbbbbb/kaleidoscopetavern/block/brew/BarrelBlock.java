@@ -114,7 +114,7 @@ public class BarrelBlock extends BaseEntityBlock {
 
             // 只有点击中心，才能进行添加物品或流体的交互
             if (clickedLid) {
-                ItemAccess itemAccess = ItemAccess.forPlayerInteraction(player, hand);
+                ItemAccess itemAccess = ItemAccess.forPlayerInteraction(player, hand).oneByOne();
                 // 如果拿的是流体容器
                 if (FluidUtils.isFluidContainer(itemAccess)) {
                     FluidStack fluidStack = FluidUtil.getFirstStackContained(itemInHand);
@@ -178,7 +178,7 @@ public class BarrelBlock extends BaseEntityBlock {
         Level level = context.getLevel();
 
         // 需要 3 格高度
-        if (pos.getY() > level.getMaxY() - 3) {
+        if (level.isOutsideBuildHeight(pos.getY() + 2)) {
             return null;
         }
 

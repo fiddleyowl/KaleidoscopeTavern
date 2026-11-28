@@ -42,7 +42,11 @@ public record DrinkEffectData(ItemStackTemplate item, Map<Integer, List<Entry>> 
     }
 
     public List<Entry> entriesForLevel(int brewLevel) {
-        return this.effects.getOrDefault(brewLevel, List.of());
+        if (brewLevel <= 0) {
+            return this.effects.getOrDefault(brewLevel, List.of());
+        }
+        int maxLevel = this.effects.keySet().stream().filter(level -> level > 0).mapToInt(Integer::intValue).max().orElse(brewLevel);
+        return this.effects.getOrDefault(Math.min(brewLevel, maxLevel), List.of());
     }
 
     /**

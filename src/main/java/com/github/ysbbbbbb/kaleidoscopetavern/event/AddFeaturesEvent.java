@@ -29,6 +29,7 @@ public class AddFeaturesEvent {
         addWildGrapevineTreeDeco(registry, TreeFeatures.OAK_BEES_002, 0.02f, 2, 3);
         addWildGrapevineTreeDeco(registry, TreeFeatures.OAK_BEES_005, 0.05f, 1, 3);
 
+        addWildGrapevineTreeDeco(registry, TreeFeatures.BIRCH_BEES_0002, 0.002f, 3, 3);
         addWildGrapevineTreeDeco(registry, TreeFeatures.BIRCH_BEES_0002_LEAF_LITTER, 0.002f, 3, 3);
         addWildGrapevineTreeDeco(registry, TreeFeatures.BIRCH_BEES_002, 0.02f, 2, 3);
         addWildGrapevineTreeDeco(registry, TreeFeatures.BIRCH_BEES_005, 0.05f, 1, 3);

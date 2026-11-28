@@ -4,7 +4,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 
-public final class PotionBottleClient {
+public final class BlockTintClient {
     public static void refreshChunk(BlockPos pos) {
         Minecraft.getInstance().levelRenderer.setSectionDirty(
                 SectionPos.blockToSectionCoord(pos.getX()), SectionPos.blockToSectionCoord(pos.getY()),

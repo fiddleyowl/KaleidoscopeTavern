@@ -54,12 +54,18 @@ public record BarrelRecipe(
                 count = Math.min(count, itemStack.getCount());
             }
         }
-        return this.result.withCount(count).create();
+        // 先校验单件产物，输出槽内的数量用于记录分次提取的批次份数。
+        return this.result.withCount(1).create().copyWithCount(count);
     }
 
     @Override
     public boolean showNotification() {
         return false;
+    }
+
+    public ItemStack previewResult() {
+        ItemStack stack = this.result.withCount(1).create();
+        return stack.copyWithCount(Math.min(16, stack.getMaxStackSize()));
     }
 
     @Override

@@ -82,7 +82,7 @@ public class ReiPressingTubRecipeCategory implements DisplayCategory<TavernRecip
     private void drawCenteredString(GuiGraphicsExtractor guiGraphics, Component text) {
         Font font = Minecraft.getInstance().font;
         FormattedCharSequence sequence = text.getVisualOrderText();
-        guiGraphics.text(font, sequence, (WIDTH - font.width(sequence) - 5), 42, 0x555555, false);
+        guiGraphics.text(font, sequence, (WIDTH - font.width(sequence) - 5), 42, 0xFF555555, false);
     }
 
     @Override
@@ -111,7 +111,7 @@ public class ReiPressingTubRecipeCategory implements DisplayCategory<TavernRecip
     }
 
     public static void registerDisplays(DisplayRegistry registry) {
-        com.github.ysbbbbbb.kaleidoscopetavern.client.init.ClientRecipeEvent.PRESSING_TUB_RECIPES.forEach(holder -> {
+        ReiUtil.registerRecipeDisplays(registry, ID, () -> com.github.ysbbbbbb.kaleidoscopetavern.client.init.ClientRecipeEvent.PRESSING_TUB_RECIPES, holder -> {
             PressingTubRecipe recipe = holder.value();
             int needPressCount = IPressingTub.MAX_FLUID_AMOUNT / recipe.getFluidAmount();
             if (needPressCount * recipe.getFluidAmount() < IPressingTub.MAX_FLUID_AMOUNT) {
@@ -125,12 +125,12 @@ public class ReiPressingTubRecipeCategory implements DisplayCategory<TavernRecip
 
             List<EntryIngredient> outputs = List.of(ReiUtil.ofItem(recipe.getFluid().getBucket()));
 
-            registry.add(new TavernRecipeDisplay(holder, inputs, outputs) {
+            return new TavernRecipeDisplay(holder, inputs, outputs) {
                 @Override
                 public CategoryIdentifier<?> getCategoryIdentifier() {
                     return ReiPressingTubRecipeCategory.ID;
                 }
-            });
+            };
         });
     }
 }

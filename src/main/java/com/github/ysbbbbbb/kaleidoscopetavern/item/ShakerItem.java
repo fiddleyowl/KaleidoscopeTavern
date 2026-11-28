@@ -15,7 +15,6 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -224,13 +223,13 @@ public class ShakerItem extends BlockItem {
             return false;
         }
         // 调酒
-        if (!level.isClientSide()) {
+        if (level instanceof ServerLevel serverLevel) {
             if (time < 69) {
                 setResult(stack, new ItemStack(ModItems.MYSTERY_COCKTAIL.get()));
             } else if (time < 89) {
                 setResult(stack, new ItemStack(ModItems.SIGNATURE_COCKTAIL.get()));
             } else if (time < 99) {
-                handRecipe(level, stack);
+                handRecipe(serverLevel, stack);
             } else {
                 setResult(stack, new ItemStack(ModItems.MYSTERY_COCKTAIL.get()));
             }
@@ -239,7 +238,7 @@ public class ShakerItem extends BlockItem {
         return true;
     }
 
-    private void handRecipe(Level level, ItemStack stack) {
+    private void handRecipe(ServerLevel level, ItemStack stack) {
         ItemStackHandler handler = getStorage(stack);
         List<ItemStack> stacks = Lists.newArrayList();
         for (int i = 0; i < handler.getSlots(); i++) {
@@ -251,9 +250,7 @@ public class ShakerItem extends BlockItem {
         }
 
         SimpleInput container = new SimpleInput(stacks);
-        if (!(level instanceof ServerLevel serverLevel)) return;
-        RecipeManager manager = serverLevel.recipeAccess();
-        RegistryAccess access = level.registryAccess();
+        RecipeManager manager = level.recipeAccess();
 
         manager.getRecipeFor(ModRecipes.SHAKER_RECIPE.get(), container, level).ifPresentOrElse(
                 recipe -> setResult(stack, recipe.value().assemble(container)),

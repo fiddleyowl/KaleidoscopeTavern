@@ -102,7 +102,7 @@ public class ReiShakerRecipeCategory implements DisplayCategory<TavernRecipeDisp
     }
 
     public static void registerDisplays(DisplayRegistry registry) {
-        com.github.ysbbbbbb.kaleidoscopetavern.client.init.ClientRecipeEvent.SHAKER_RECIPES.forEach(holder -> {
+        ReiUtil.registerRecipeDisplays(registry, ID, () -> com.github.ysbbbbbb.kaleidoscopetavern.client.init.ClientRecipeEvent.SHAKER_RECIPES, holder -> {
             ShakerRecipe recipe = holder.value();
             List<EntryIngredient> inputs = new ArrayList<>();
             for (var ingredient : recipe.getIngredients()) {
@@ -113,12 +113,12 @@ public class ReiShakerRecipeCategory implements DisplayCategory<TavernRecipeDisp
 
             List<EntryIngredient> outputs = List.of(ReiUtil.ofItemStack(recipe.result().create()));
 
-            registry.add(new TavernRecipeDisplay(holder, inputs, outputs) {
+            return new TavernRecipeDisplay(holder, inputs, outputs) {
                 @Override
                 public CategoryIdentifier<?> getCategoryIdentifier() {
                     return ReiShakerRecipeCategory.ID;
                 }
-            });
+            };
         });
     }
 }

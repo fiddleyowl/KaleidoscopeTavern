@@ -2,6 +2,7 @@ package com.github.ysbbbbbb.kaleidoscopetavern.gametest;
 
 import com.github.ysbbbbbb.kaleidoscopetavern.blockentity.brew.PressingTubBlockEntity;
 import com.github.ysbbbbbb.kaleidoscopetavern.crafting.container.SimpleInput;
+import com.github.ysbbbbbb.kaleidoscopetavern.crafting.serializer.PressingTubRecipeSerializer;
 import com.github.ysbbbbbb.kaleidoscopetavern.init.ModBlocks;
 import com.github.ysbbbbbb.kaleidoscopetavern.init.ModEffects;
 import com.github.ysbbbbbb.kaleidoscopetavern.init.ModItems;
@@ -12,6 +13,8 @@ import com.github.ysbbbbbb.kaleidoscopetavern.item.IHasContainer;
 import com.github.ysbbbbbb.kaleidoscopetavern.item.JuiceBucketItem;
 import com.github.ysbbbbbb.kaleidoscopetavern.item.ShakerItem;
 import com.github.ysbbbbbb.kaleidoscopetavern.item.StringLightsBlockItem;
+import com.google.gson.JsonObject;
+import com.mojang.serialization.JsonOps;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -26,11 +29,11 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.HopperBlockEntity;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.items.ItemStackHandler;
-import net.neoforged.neoforge.transfer.access.ItemAccess;
 
 /** Exercises vanilla interaction paths that registry and serialization checks do not cover. */
 final class BehaviorGameTests {
@@ -92,25 +95,52 @@ final class BehaviorGameTests {
 
     static void pressingTubCapabilities(GameTestHelper h) {
         var level = h.getLevel();
-        var pos = h.absolutePos(new BlockPos(1, 1, 1));
+        var relativePos = new BlockPos(1, 2, 1);
+        var pos = h.absolutePos(relativePos);
         level.setBlockAndUpdate(pos, ModBlocks.PRESSING_TUB.get().defaultBlockState());
         var unsided = level.getCapability(Capabilities.Item.BLOCK, pos, null);
         h.assertTrue(unsided != null, "Pressing tub rejected unsided item capability lookup");
-        h.assertTrue(level.getCapability(Capabilities.Item.BLOCK, pos, Direction.NORTH) != null, "Missing side access");
-        h.assertTrue(level.getCapability(Capabilities.Item.BLOCK, pos, Direction.UP) == null, "Unexpected top access");
-        h.assertTrue(level.getCapability(Capabilities.Item.BLOCK, pos, Direction.DOWN) == null, "Unexpected bottom access");
+        for (Direction side : Direction.values()) {
+            h.assertTrue(level.getCapability(Capabilities.Item.BLOCK, pos, side) != null, "Missing access from " + side);
+        }
         h.assertTrue(level.getCapability(Capabilities.Fluid.BLOCK, pos, null) != null, "Missing fluid access");
 
-        var player = h.makeMockPlayer(GameType.SURVIVAL);
         var tub = (PressingTubBlockEntity) level.getBlockEntity(pos);
-        ItemStack grapes = new ItemStack(ModItems.GRAPE.get(), 8);
-        h.assertTrue(tub.addIngredient(grapes), "Pressing tub rejected grapes");
-        for (int i = 0; i < 8; i++) h.assertTrue(tub.press(player, 1), "Grape pressing failed at " + i);
-        h.assertValueEqual(tub.getFluidAmount(), 1000, "Pressed fluid amount");
-        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.BUCKET));
-        h.assertTrue(tub.getResult(player, ItemAccess.forPlayerInteraction(player, InteractionHand.MAIN_HAND)), "Bucket filling failed");
-        h.assertTrue(player.getMainHandItem().is(ModItems.GRAPE_BUCKET), "Wrong filled bucket");
-        h.assertValueEqual(tub.getFluidAmount(), 0, "Fluid duplicated while filling bucket");
+        var hopperState = Blocks.HOPPER.defaultBlockState();
+        level.setBlockAndUpdate(pos.above(), hopperState);
+        var inputHopper = (HopperBlockEntity) level.getBlockEntity(pos.above());
+        inputHopper.setItem(0, new ItemStack(ModItems.GRAPE.get()));
+        HopperBlockEntity.pushItemsTick(level, pos.above(), hopperState, inputHopper);
+        h.assertTrue(inputHopper.isEmpty(), "Upper hopper could not insert a grape");
+        h.assertTrue(tub.getItems().getResource(0).is(ModItems.GRAPE.get()), "Pressing tub did not receive the grape");
+
+        level.setBlockAndUpdate(pos.below(), hopperState);
+        var outputHopper = (HopperBlockEntity) level.getBlockEntity(pos.below());
+        HopperBlockEntity.pushItemsTick(level, pos.below(), hopperState, outputHopper);
+        h.assertTrue(tub.getItems().getResource(0).isEmpty(), "Lower hopper could not extract the grape");
+        h.assertTrue(outputHopper.getItem(0).is(ModItems.GRAPE.get()), "Lower hopper did not receive the grape");
+
+        var ops = level.registryAccess().createSerializationContext(JsonOps.INSTANCE);
+        var recipe = new JsonObject();
+        recipe.addProperty("ingredient", "minecraft:apple");
+        recipe.addProperty("fluid", "minecraft:water");
+        for (int amount : new int[]{0, -1}) {
+            recipe.addProperty("fluid_amount", amount);
+            h.assertTrue(PressingTubRecipeSerializer.CODEC.codec().parse(ops, recipe).error().isPresent(),
+                    "Accepted nonpositive pressing yield: " + amount);
+        }
+        for (int count : new int[]{1, 2}) {
+            var player = h.makeMockPlayer(GameType.SURVIVAL);
+            h.assertTrue(tub.addIngredient(new ItemStack(ModItems.GRAPE.get(), 8)), "Pressing tub rejected grapes");
+            for (int i = 0; i < 8; i++) h.assertTrue(tub.press(player, 1), "Grape pressing failed at " + i);
+            h.assertValueEqual(tub.getFluidAmount(), 1000, "Pressed fluid amount");
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.BUCKET, count));
+            h.useBlock(relativePos, player);
+            h.assertValueEqual(player.getInventory().countItem(ModItems.GRAPE_BUCKET.get()), 1, "Filled exactly one bucket");
+            h.assertValueEqual(player.getInventory().countItem(Items.BUCKET), count - 1, "Remaining empty buckets");
+            h.assertTrue(tub.getItems().getResource(0).isEmpty(), "Empty bucket was treated as an ingredient");
+            h.assertValueEqual(tub.getFluidAmount(), 0, "Fluid duplicated while filling bucket");
+        }
         h.succeed();
     }
 

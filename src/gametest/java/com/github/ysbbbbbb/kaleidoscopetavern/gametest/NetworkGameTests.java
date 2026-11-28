@@ -3,6 +3,7 @@ package com.github.ysbbbbbb.kaleidoscopetavern.gametest;
 import com.github.ysbbbbbb.kaleidoscopetavern.crafting.serializer.BarrelRecipeSerializer;
 import com.github.ysbbbbbb.kaleidoscopetavern.crafting.serializer.PressingTubRecipeSerializer;
 import com.github.ysbbbbbb.kaleidoscopetavern.crafting.serializer.ShakerRecipeSerializer;
+import com.github.ysbbbbbb.kaleidoscopetavern.datamap.DrinkEffectDataReloadListener;
 import com.github.ysbbbbbb.kaleidoscopetavern.datamap.DrinkEffectResolver;
 import com.github.ysbbbbbb.kaleidoscopetavern.init.ModItems;
 import com.github.ysbbbbbb.kaleidoscopetavern.init.ModRecipes;
@@ -10,6 +11,7 @@ import com.github.ysbbbbbb.kaleidoscopetavern.item.BottleBlockItem;
 import com.github.ysbbbbbb.kaleidoscopetavern.item.ShakerItem;
 import com.github.ysbbbbbb.kaleidoscopetavern.item.SignatureCocktailBlockItem;
 import com.github.ysbbbbbb.kaleidoscopetavern.network.message.ClearShakerC2SMessage;
+import com.github.ysbbbbbb.kaleidoscopetavern.network.message.DrinkEffectSyncS2CMessage;
 import com.github.ysbbbbbb.kaleidoscopetavern.network.message.TextOpenS2CMessage;
 import com.github.ysbbbbbb.kaleidoscopetavern.network.message.TextUpdateC2SMessage;
 import com.github.ysbbbbbb.kaleidoscopetavern.util.TextAlignment;
@@ -79,6 +81,9 @@ final class NetworkGameTests {
         h.assertTrue(open.equals(roundTrip(h, TextOpenS2CMessage.STREAM_CODEC, open)), "Text open network data");
         var clear = new ClearShakerC2SMessage();
         h.assertTrue(clear.equals(roundTrip(h, ClearShakerC2SMessage.STREAM_CODEC, clear)), "Clear shaker network data");
+        var drinkEffects = new DrinkEffectSyncS2CMessage(DrinkEffectDataReloadListener.entries(h.getLevel().getServer()));
+        h.assertTrue(!drinkEffects.entries().isEmpty(), "Reload listener did not read drink effects");
+        h.assertTrue(drinkEffects.equals(roundTrip(h, DrinkEffectSyncS2CMessage.STREAM_CODEC, drinkEffects)), "Drink effect network data");
         h.succeed();
     }
 

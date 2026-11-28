@@ -3,6 +3,7 @@ package com.github.ysbbbbbb.kaleidoscopetavern.blockentity.brew;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import com.github.ysbbbbbb.kaleidoscopetavern.blockentity.BaseBlockEntity;
+import com.github.ysbbbbbb.kaleidoscopetavern.client.BlockTintClient;
 import com.github.ysbbbbbb.kaleidoscopetavern.init.ModBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.Connection;
@@ -43,7 +44,7 @@ public class PotionBottleBlockEntity extends BaseBlockEntity {
     public void onDataPacket(Connection net, ValueInput input) {
         super.onDataPacket(net, input);
         if (net.getDirection() == PacketFlow.CLIENTBOUND) {
-            com.github.ysbbbbbb.kaleidoscopetavern.client.PotionBottleClient.refreshChunk(worldPosition);
+            BlockTintClient.refreshChunk(worldPosition);
         }
     }
 

@@ -3,6 +3,8 @@ package com.github.ysbbbbbb.kaleidoscopetavern.compat.ponder.scene;
 import com.github.ysbbbbbb.kaleidoscopetavern.block.brew.PressingTubBlock;
 import com.github.ysbbbbbb.kaleidoscopetavern.blockentity.brew.PressingTubBlockEntity;
 import com.github.ysbbbbbb.kaleidoscopetavern.compat.ponder.utils.PonderBlockWrapper;
+import com.github.ysbbbbbb.kaleidoscopetavern.crafting.serializer.PressingTubRecipeSerializer;
+import com.github.ysbbbbbb.kaleidoscopetavern.init.ModFluids;
 import com.github.ysbbbbbb.kaleidoscopetavern.init.ModItems;
 import net.createmod.catnip.api.math.Pointing;
 import net.createmod.ponder.api.client.scene.ParticleEmitter;
@@ -18,13 +20,14 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MoverType;
-import net.minecraft.world.entity.animal.pig.Pig;
 import net.minecraft.world.entity.monster.Slime;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.transfer.fluid.FluidResource;
+import net.neoforged.neoforge.transfer.item.ItemResource;
 
 import java.util.concurrent.atomic.AtomicReference;
 
@@ -95,8 +98,6 @@ public class PressingTubScenes {
         if (level == null) {
             return;
         }
-        Pig pig = new Pig(EntityType.PIG, level);
-
         scene.title("pressing_tub_pressing", "");
         scene.configureBasePlate(0, 0, 5);
         scene.showBasePlate();
@@ -168,9 +169,7 @@ public class PressingTubScenes {
             });
         }
 
-        tub.modifyBlockEntity(PressingTubBlockEntity.class, (be) -> {
-            be.press(pig, 2);
-        });
+        tub.modifyBlockEntity(PressingTubBlockEntity.class, PressingTubScenes::pressGrape);
         emitParticles(tub.pos.getCenter(), grape.copy(), scene, 10, 0.05, level.getRandom());
 
         for (int x = 0; x < 7; x++) {
@@ -200,9 +199,7 @@ public class PressingTubScenes {
                 });
             }
 
-            tub.modifyBlockEntity(PressingTubBlockEntity.class, (be) -> {
-                be.press(pig, 1);
-            });
+            tub.modifyBlockEntity(PressingTubBlockEntity.class, PressingTubScenes::pressGrape);
             emitParticles(tub.pos.getCenter(), grape.copy(), scene, 10, 0.05, level.getRandom());
             scene.world().modifyEntity(slime, (e) -> {
                 e.setYBodyRot(180);
@@ -250,10 +247,7 @@ public class PressingTubScenes {
 
         scene.overlay().showControls(tub.blockSurface(Direction.UP), Pointing.DOWN, 20).rightClick().withItem(new ItemStack(Items.BUCKET));
         scene.idle(5);
-        tub.modifyBlockEntity(PressingTubBlockEntity.class, (be) -> {
-            be.getFluid().set(0, be.getFluid().getResource(0), Math.max(0, (int)be.getFluid().getAmountAsLong(0) - 1000));
-            be.refresh();
-        });
+        tub.modifyBlockEntity(PressingTubBlockEntity.class, be -> be.getFluid().set(0, FluidResource.EMPTY, 0));
         scene.idle(25);
         scene.overlay().showControls(tub.blockSurface(Direction.UP), Pointing.DOWN, 20).withItem(new ItemStack(ModItems.GRAPE_BUCKET.get()));
         scene.idle(40);
@@ -296,7 +290,7 @@ public class PressingTubScenes {
             });
         }
 
-        tub.modifyBlockEntity(PressingTubBlockEntity.class, PressingTubBlockEntity::dropContents);
+        tub.modifyBlockEntity(PressingTubBlockEntity.class, be -> be.getItems().set(0, ItemResource.EMPTY, 0));
 
         scene.world().createItemEntity(
                 tub.blockSurface(Direction.UP),
@@ -524,6 +518,15 @@ public class PressingTubScenes {
         }
 
         scene.idle(20);
+    }
+
+    private static void pressGrape(PressingTubBlockEntity tub) {
+        // 教学场景按原版配方演示每次踩踏的物品与汁液变化。
+        var items = tub.getItems();
+        items.set(0, items.getResource(0), items.getAmountAsInt(0) - 1);
+        var fluid = tub.getFluid();
+        fluid.set(0, FluidResource.of(ModFluids.GRAPE_JUICE.get()),
+                fluid.getAmountAsInt(0) + PressingTubRecipeSerializer.DEFAULT_FLUID_AMOUNT);
     }
 
     private static ElementLink<EntityElement> initSlime(SceneBuilder scene, SceneBuildingUtil util, double y) {

@@ -10,6 +10,7 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionResult;
@@ -99,13 +100,16 @@ public class DrinkBlockItem extends BottleBlockItem implements IHasContainer {
     }
 
     protected void addDrinkEffect(ItemStack drink, Level level, LivingEntity entity) {
-        if (level.isClientSide()) {
+        if (!(level instanceof ServerLevel serverLevel)) {
             return;
         }
         int brewLevel = BottleBlockItem.getBrewLevel(drink);
-        var entries = DrinkEffectResolver.entriesFor(level.registryAccess(), drink, brewLevel);
-        for (MobEffectInstance instance : DrinkEffectResolver.rollInstances(entries, level.getRandom())) {
-            if (instance.getEffect().value().isInstantenous() && level instanceof net.minecraft.server.level.ServerLevel serverLevel) {
+        if (brewLevel < IBarrel.BREWING_STARTED) {
+            return;
+        }
+        var entries = DrinkEffectResolver.entriesFor(serverLevel.registryAccess(), drink, brewLevel);
+        for (MobEffectInstance instance : DrinkEffectResolver.rollInstances(entries, serverLevel.getRandom())) {
+            if (instance.getEffect().value().isInstantenous()) {
                 instance.getEffect().value().applyInstantenousEffect(serverLevel, entity, entity, entity, instance.getAmplifier(), 1.0);
             } else {
                 entity.addEffect(instance);
@@ -118,30 +122,28 @@ public class DrinkBlockItem extends BottleBlockItem implements IHasContainer {
     }
 
     public void makeThrownPotion(Level level, double x, double y, double z, int brewLevel, @Nullable Entity owner, net.minecraft.world.phys.Vec3 movement) {
-        if (brewLevel < IBarrel.BREWING_STARTED) {
+        if (!(level instanceof ServerLevel serverLevel)) {
             return;
         }
-
-        List<MobEffectInstance> instances = DrinkEffectResolver.rollInstances(
-                DrinkEffectResolver.entriesFor(level.registryAccess(), this, brewLevel),
-                level.getRandom()
-        );
-        if (instances.isEmpty()) {
-            return;
-        }
+        List<MobEffectInstance> instances = brewLevel < IBarrel.BREWING_STARTED
+                ? List.of()
+                : DrinkEffectResolver.rollInstances(
+                        DrinkEffectResolver.entriesFor(serverLevel.registryAccess(), this, brewLevel),
+                        serverLevel.getRandom()
+                );
 
         // 生成投掷药水实体（26.1 使用 ThrownSplashPotion）
         ItemStack stack = new ItemStack(this);
         PotionContents contents = new PotionContents(Optional.empty(), Optional.empty(), instances, Optional.empty());
         stack.set(DataComponents.POTION_CONTENTS, contents);
 
-        ThrownSplashPotion potion = new ThrownSplashPotion(level, x, y + 0.125, z, stack);
+        ThrownSplashPotion potion = new ThrownSplashPotion(serverLevel, x, y + 0.125, z, stack);
         if (owner instanceof LivingEntity livingEntity) {
             potion.setOwner(livingEntity);
         }
 
         potion.setDeltaMovement(movement);
-        level.addFreshEntity(potion);
+        serverLevel.addFreshEntity(potion);
     }
 
     @Override
